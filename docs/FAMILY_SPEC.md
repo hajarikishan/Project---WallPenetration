@@ -1,20 +1,7 @@
 # Sleeve families: how to build them
 
-The add-in places two families. You can build them automatically or by hand.
-
-## Automatic (recommended)
-
-1. Open any project in **Revit 2024** (families saved in 2024 also open in 2025, 2026 and 2027; families saved in a newer version will not open in an older one).
-2. Click **MEP Tools > Sleeves > Sleeve Families**.
-3. The add-in opens Revit's `Generic Model face based.rft` template (it asks you to pick it if it can't find it), builds both families with locked reference planes and labeled dimensions, and **flex-tests** them by changing every size parameter and checking that the solid follows.
-4. It saves `WS_Sleeve_Rect.rfa` and `WS_Sleeve_Round.rfa` to `%APPDATA%\WallSleeve\Families` (the folder set in the Wall Sleeves dialog) and loads them into the open project.
-5. A report shows OK or FAILED for each check. If something failed, open the family and fix that part using the manual steps below.
-
-Copy the two .rfa files into your office library or project template to share them.
-
-## By hand
-
-Build them once in **Revit 2024**. It takes about 15 minutes per family.
+The add-in places two families. Build them once in **Revit 2024**; 2025, 2026 and 2027 open them too.
+It takes about 15 minutes per family.
 
 | File | Shape | Instance parameters (Length) |
 |---|---|---|

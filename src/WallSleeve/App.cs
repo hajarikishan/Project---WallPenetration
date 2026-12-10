@@ -26,14 +26,6 @@ namespace WallSleeve
                 Image = Icons.Sleeve(16),
             };
             panel.AddItem(button);
-
-            var families = new PushButtonData("SleeveFamilies", "Sleeve\nFamilies", path, typeof(Commands.CreateFamiliesCommand).FullName)
-            {
-                ToolTip = "Build the round and rectangular sleeve families, flex-test them, save them and load them into this project.",
-                LargeImage = Icons.Sleeve(32),
-                Image = Icons.Sleeve(16),
-            };
-            panel.AddItem(families);
             return Result.Succeeded;
         }
 
