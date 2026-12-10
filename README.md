@@ -60,7 +60,9 @@ Shared parameters with fixed GUIDs ([deploy/WallSleeve_SharedParameters.txt](dep
 
 ## Families
 
-You need two face-based Generic Model families, `WS_Sleeve_Rect` and `WS_Sleeve_Round`. Follow **[docs/FAMILY_SPEC.md](docs/FAMILY_SPEC.md)** to build them in Revit 2024 (about 15 minutes each), then put them in `families\` before installing, or load them into your template.
+You need two face-based Generic Model families, `WS_Sleeve_Rect` and `WS_Sleeve_Round`.
+Click **MEP Tools > Sleeves > Sleeve Families** (ideally in Revit 2024) and the add-in builds them from Revit's face-based template, flex-tests them, saves them to `%APPDATA%\WallSleeve\Families` and loads them into the open project.
+[docs/FAMILY_SPEC.md](docs/FAMILY_SPEC.md) has the full spec and manual steps if you prefer to build or adjust them yourself.
 
 ## Build and install
 
@@ -93,6 +95,7 @@ src/WallSleeve/
   Core/SleeveSizer            pure sizing math and rule matching (unit tested)
   Core/ExistingSleeves        rerun: New / Existing / Resize / Move / Manual / Orphan
   Core/SleevePlacer           face-based placement on host or linked faces, parameters
+  Core/SleeveFamilyBuilder    builds + flex-tests the two sleeve families (Sleeve Families button)
   Core/SharedParams           binds WS_* shared parameters
   Core/CsvExporter            Excel-ready CSV
   Settings/SleeveSettings     JSON rules file
