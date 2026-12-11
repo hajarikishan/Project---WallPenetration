@@ -1,0 +1,162 @@
+<Window x:Class="WallPenetration.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:WallPenetration.UI"
+        Title="{Binding WindowTitle}" Width="1050" Height="760" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="6" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,2,12,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="10">
+        <!-- Buttons -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="Gray" TextTrimming="CharacterEllipsis"
+                       Text="{Binding SettingsPath, StringFormat=Settings: {0}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Save settings" Width="110" Margin="4,0" Click="OnSave" />
+                <Button Content="{Binding RunButtonText}" Width="150" Margin="4,0" IsDefault="True" Click="OnDetect" />
+                <Button Content="Cancel" Width="80" Margin="4,0,0,0" IsCancel="True" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="6*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: sources, elements, scope -->
+            <DockPanel Grid.Column="0">
+                <GroupBox Header="2. Elements" DockPanel.Dock="Bottom">
+                    <StackPanel>
+                        <WrapPanel>
+                            <CheckBox Content="Ducts (incl. fabrication)" IsChecked="{Binding Ducts}" />
+                            <CheckBox Content="Pipes (incl. fabrication)" IsChecked="{Binding Pipes}" />
+                            <CheckBox Content="Cable trays" IsChecked="{Binding CableTrays}" />
+                            <CheckBox Content="Conduits" IsChecked="{Binding Conduits}" />
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <CheckBox Content="Perpendicular crossings only, within" IsChecked="{Binding PerpendicularOnly}" Margin="0,2,6,2" />
+                            <TextBox Width="35" Text="{Binding PerpendicularToleranceDeg}" />
+                            <TextBlock Text="° of square" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="Skip MEP smaller than (in):" VerticalAlignment="Center" />
+                            <TextBox Width="50" Margin="6,0" Text="{Binding MinMepSizeIn}" />
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="3. Scope" DockPanel.Dock="Bottom">
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox Width="140" ItemsSource="{Binding ScopeOptions}" SelectedIndex="{Binding ScopeIndex}" x:Name="ScopeCombo" />
+                        <TextBlock Text="Level:" Margin="12,0,6,0" VerticalAlignment="Center" />
+                        <ComboBox Width="180" ItemsSource="{Binding Levels}" SelectedItem="{Binding SelectedLevel}"
+                                  DisplayMemberPath="Name"
+                                  IsEnabled="{Binding SelectedIndex, ElementName=ScopeCombo, Converter={x:Static local:ScopeIsLevelConverter.Instance}}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="1. Sources: where walls and MEP come from">
+                    <DataGrid ItemsSource="{Binding Sources}" AutoGenerateColumns="False" CanUserAddRows="False"
+                              CanUserDeleteRows="False" HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Model" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+                            <DataGridTextColumn Header="State" Binding="{Binding Status}" IsReadOnly="True" Width="75" />
+                            <DataGridTemplateColumn Header="Walls" Width="55">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding IsLoaded}"
+                                                  IsChecked="{Binding UseWalls, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="MEP" Width="50">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsEnabled="{Binding IsLoaded}"
+                                                  IsChecked="{Binding UseMep, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </GroupBox>
+            </DockPanel>
+
+            <!-- RIGHT: wall types, rules, families -->
+            <DockPanel Grid.Column="2">
+                <GroupBox Header="6. Sleeve families" DockPanel.Dock="Bottom" Visibility="{Binding PlacementVisibility}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Rectangular:" Margin="0,2,6,2" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Margin="0,2" Text="{Binding RectFamilyName}" />
+                        <TextBlock Grid.Row="1" Text="Round:" Margin="0,2,6,2" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Margin="0,2" Text="{Binding RoundFamilyName}" />
+                        <TextBlock Grid.Row="2" Text="Load from folder:" Margin="0,2,6,2" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2" Text="{Binding FamilyFolder}" />
+                        <WrapPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                            <CheckBox Content="Round sleeve for round pipe/duct" IsChecked="{Binding RoundSleeveForRoundMep}" />
+                            <CheckBox Content="Enlarge for skewed crossings" IsChecked="{Binding CorrectForSkew}" />
+                            <TextBlock Text="Extra depth (in):" VerticalAlignment="Center" />
+                            <TextBox Width="40" Margin="6,0" Text="{Binding ExtraDepthIn}" />
+                            <TextBlock Text="Rounding tolerance (in):" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <TextBox Width="45" Margin="6,0" Text="{Binding RoundingToleranceIn}" />
+                        </WrapPanel>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="4. Wall types: tick where sleeves go" DockPanel.Dock="Top">
+                    <DataGrid ItemsSource="{Binding WallCategories}" AutoGenerateColumns="False" CanUserAddRows="True"
+                              HeadersVisibility="Column" MaxHeight="190">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Use" Width="40">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox HorizontalAlignment="Center" IsChecked="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Name}" Width="90" />
+                            <DataGridTextColumn Header="Type name contains (comma list)" Binding="{Binding KeywordsText}" Width="*" />
+                            <DataGridTextColumn Header="Material contains" Binding="{Binding MaterialKeywordsText}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </GroupBox>
+
+                <GroupBox Header="5. Sizing rules: sleeve = MEP + 2 × insulation + clearance, rounded up">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0"
+                                   Text="Category and Fire rating accept * for any. Fire rating: 0 = unrated, 1, 2, 3, 4 = hours (read from the wall type's Fire Rating). The most specific rule wins, and a fire-rating rule beats a category rule. Clearance is the total added to each dimension: 18x14 duct + 1&quot; insulation = 20x16, + 1&quot; = 21x17." />
+                        <DataGrid ItemsSource="{Binding ClearanceRules}" AutoGenerateColumns="False" CanUserAddRows="True"
+                                  HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Wall category" Binding="{Binding WallCategory}" Width="100" />
+                                <DataGridTextColumn Header="Fire rating" Binding="{Binding FireRating}" Width="75" />
+                                <DataGridTextColumn Header="Rect clearance (in)" Binding="{Binding RectClearanceIn}" Width="115" />
+                                <DataGridTextColumn Header="Round clearance (in)" Binding="{Binding RoundClearanceIn}" Width="120" />
+                                <DataGridTextColumn Header="Round up to (in)" Binding="{Binding RoundUpIn}" Width="100" />
+                                <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </GroupBox>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

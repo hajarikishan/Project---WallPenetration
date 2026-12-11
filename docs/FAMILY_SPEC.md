@@ -18,7 +18,7 @@ You can rename them there if your office already has sleeve families with these 
 - The family **X axis** runs horizontally along the wall. So `Sleeve Width` must be measured left/right in the family's Ref. Level plan view.
 - The family **Y axis** is vertical on the wall. So `Sleeve Height` is measured front/back in the plan view.
 - The sleeve must go **into** the host (below the Ref. Level in elevation), `Sleeve Depth` deep. The add-in sets Depth to the wall thickness, plus any "Extra depth" from the settings.
-- The `WS_...` data parameters (Sleeve ID, System, Wall Type, Fire Rating and so on) are **not** needed in the family. The add-in binds them to Generic Models in the project automatically, from `WallSleeve_SharedParameters.txt`, which has fixed GUIDs so tags and schedules work in every project.
+- The `WS_...` data parameters (Sleeve ID, System, Wall Type, Fire Rating and so on) are **not** needed in the family. The add-in binds them to Generic Models in the project automatically, from `WallPenetration_SharedParameters.txt`, which has fixed GUIDs so tags and schedules work in every project.
 
 ## Rectangular sleeve: step by step
 
@@ -45,10 +45,10 @@ Same as above, with these changes:
 
 Either:
 - load both into your project template, or
-- copy them into `families\` in this repo before running `install.ps1`. That copies them to `%APPDATA%\WallSleeve\Families`, where the add-in loads them from automatically the first time it needs them. You can change the folder in the dialog.
+- copy them to `%APPDATA%\WallPenetration\Families`. The add-in loads them from there automatically the first time it needs them. You can change the folder in the Place Sleeves dialog.
 
 ## Tags and schedules
 
 Make a Generic Model tag or schedule that reads the shared parameters:
 `WS_SleeveId`, `WS_System`, `WS_MepSize`, `WS_Insulation`, `WS_WallCategory`, `WS_WallType`, `WS_FireRating`, `WS_Clearance`, `WS_SourceLink`, `WS_Status`.
-Load `deploy/WallSleeve_SharedParameters.txt` as the shared parameter file while you build the tag, so it uses the same GUIDs.
+Load `deploy/WallPenetration_SharedParameters.txt` as the shared parameter file while you build the tag, so it uses the same GUIDs.

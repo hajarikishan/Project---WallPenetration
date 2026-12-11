@@ -1,0 +1,17 @@
+# This is a Revit shared parameter file.
+# Do not edit manually.
+*META	VERSION	MINVERSION
+META	2	1
+*GROUP	ID	NAME
+GROUP	1	WallPenetration
+*PARAM	GUID	NAME	DATATYPE	DATACATEGORY	GROUP	VISIBLE	DESCRIPTION	USERMODIFIABLE	HIDEWHENNOSHARING
+PARAM	91fbff06-e206-48a7-96cc-8df9619c4057	WS_SleeveId	TEXT		1	1	Stable ID of the duct or pipe and wall this sleeve belongs to	1	0
+PARAM	993daaf5-5297-494d-94ff-6047ea25338b	WS_System	TEXT		1	1	MEP system name	1	0
+PARAM	8d5ab798-367f-4edf-9aff-a79bd85782eb	WS_MepSize	TEXT		1	1	Duct or pipe size the sleeve was sized from	1	0
+PARAM	d0b0bc6c-c848-4308-8fc7-e8f74b8c3efb	WS_Insulation	TEXT		1	1	Insulation thickness	1	0
+PARAM	a976ab54-07da-478e-a54c-85c4adfe1990	WS_WallCategory	TEXT		1	1	Wall category (CMU, Concrete, Stud...)	1	0
+PARAM	be242295-ff07-44a1-969b-26b2e0da0d58	WS_WallType	TEXT		1	1	Wall type name	1	0
+PARAM	128fec83-957f-4872-8c3b-ecd9cac096e8	WS_FireRating	TEXT		1	1	Wall fire rating	1	0
+PARAM	5d8aa730-c171-4586-a9d7-8cc1731837c0	WS_Clearance	TEXT		1	1	Clearance applied	1	0
+PARAM	e0b6e5d1-e3fa-4762-ae06-7e147dae695d	WS_SourceLink	TEXT		1	1	Link the wall and MEP came from	1	0
+PARAM	e62c6763-1489-463c-b38c-03f98c4f3925	WS_Status	TEXT		1	1	Placed, Updated or Orphan	1	0

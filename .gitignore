@@ -1,7 +1,11 @@
+# Build output
 bin/
 obj/
 dist/
+TestResults/
+
+# Visual Studio
 .vs/
 *.user
 *.suo
-TestResults/
+*.DotSettings.user

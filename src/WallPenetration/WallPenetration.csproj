@@ -1,0 +1,85 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ONE project, FOUR Revit versions.
+    In Visual Studio pick the version in the Solution Configuration box on the toolbar:
+        Debug R24 / Release R24  -> Revit 2024 (.NET Framework 4.8)
+        Debug R25 / Release R25  -> Revit 2025 (.NET 8)
+        Debug R26 / Release R26  -> Revit 2026 (.NET 8)
+        Debug R27 / Release R27  -> Revit 2027 (.NET 10, needs Visual Studio 2026)
+    A Debug build is copied straight into Revit's Addins folder, so F5 starts Revit with the add-in loaded.
+  -->
+
+  <PropertyGroup>
+    <Configurations>Debug R24;Release R24;Debug R25;Release R25;Debug R26;Release R26;Debug R27;Release R27</Configurations>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- Revit version from the configuration name (falls back to 2024, e.g. for "dotnet build" without -c). -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == '' And $(Configuration.EndsWith('R24'))">2024</RevitVersion>
+    <RevitVersion Condition="'$(RevitVersion)' == '' And $(Configuration.EndsWith('R25'))">2025</RevitVersion>
+    <RevitVersion Condition="'$(RevitVersion)' == '' And $(Configuration.EndsWith('R26'))">2026</RevitVersion>
+    <RevitVersion Condition="'$(RevitVersion)' == '' And $(Configuration.EndsWith('R27'))">2027</RevitVersion>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
+
+    <TargetFramework Condition="'$(RevitVersion)' == '2024'">net48</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)' == '2025' Or '$(RevitVersion)' == '2026'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)' == '2027'">net10.0-windows</TargetFramework>
+
+    <DebugType Condition="$(Configuration.StartsWith('Debug'))">full</DebugType>
+    <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
+    <DefineConstants>$(DefineConstants);REVIT$(RevitVersion)</DefineConstants>
+    <DefineConstants Condition="$(Configuration.StartsWith('Debug'))">$(DefineConstants);DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AssemblyName>WallPenetration</AssemblyName>
+    <RootNamespace>WallPenetration</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <Version>0.2.0</Version>
+    <Product>Wall Penetration add-in for Revit</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Revit API reference assemblies from NuGet: no Revit DLL paths to set up. Revit supplies the real ones at runtime. -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\deploy\WallPenetration.addin" Link="deploy\WallPenetration.addin" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\deploy\WallPenetration_SharedParameters.txt" Link="deploy\WallPenetration_SharedParameters.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    Debug builds on Windows: copy the add-in into %APPDATA%\Autodesk\Revit\Addins\<version>\
+      WallPenetration.addin
+      WallPenetration\WallPenetration.dll (+ .pdb, shared parameter file)
+    Close Revit before building: Revit locks the DLL while it runs.
+  -->
+  <Target Name="DeployToRevit" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' And $(Configuration.StartsWith('Debug'))">
+    <PropertyGroup>
+      <RevitAddinsDir>$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)</RevitAddinsDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <AddinFiles Include="$(OutDir)WallPenetration.dll;$(OutDir)WallPenetration.pdb;$(OutDir)WallPenetration_SharedParameters.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="$(OutDir)WallPenetration.addin" DestinationFolder="$(RevitAddinsDir)" ContinueOnError="true" />
+    <Copy SourceFiles="@(AddinFiles)" DestinationFolder="$(RevitAddinsDir)\WallPenetration" ContinueOnError="true" Condition="Exists('%(FullPath)')" />
+    <Message Importance="high" Text="Wall Penetration deployed to $(RevitAddinsDir)" />
+  </Target>
+
+</Project>
