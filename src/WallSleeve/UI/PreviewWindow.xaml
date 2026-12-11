@@ -10,13 +10,13 @@
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                 <Button Content="Tick all" Width="80" Margin="0,0,4,0" Click="OnTickAll" />
                 <Button Content="Untick all" Width="80" Margin="4,0" Click="OnUntickAll" />
-                <Button Content="Tick New only" Width="100" Margin="4,0" Click="OnTickNew" />
+                <Button x:Name="TickNewButton" Content="Tick New only" Width="100" Margin="4,0" Click="OnTickNew" />
                 <Button Content="Export to Excel (CSV)" Width="150" Margin="4,0" Click="OnExport" />
                 <TextBlock Text="Double-click a row to zoom to it." VerticalAlignment="Center" Foreground="Gray" Margin="8,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Place / update ticked sleeves" Width="200" Margin="4,0" IsDefault="True" Click="OnPlace" />
-                <Button Content="Cancel" Width="80" Margin="4,0,0,0" IsCancel="True" />
+                <Button x:Name="PlaceButton" Content="Place / update ticked sleeves" Width="200" Margin="4,0" IsDefault="True" Click="OnPlace" />
+                <Button x:Name="CloseButton" Content="Cancel" Width="80" Margin="4,0,0,0" IsCancel="True" />
             </StackPanel>
         </DockPanel>
 
@@ -49,8 +49,10 @@
                 <DataGridTextColumn Header="Insul." Binding="{Binding Insulation, Mode=OneWay}" IsReadOnly="True" Width="50" />
                 <DataGridTextColumn Header="Wall" Binding="{Binding WallCategory, Mode=OneWay}" IsReadOnly="True" Width="70" />
                 <DataGridTextColumn Header="Wall type" Binding="{Binding WallType, Mode=OneWay}" IsReadOnly="True" Width="150" />
+                <DataGridTextColumn Header="Wall ID" Binding="{Binding WallId, Mode=OneWay}" IsReadOnly="True" Width="70" />
+                <DataGridTextColumn Header="Angle°" Binding="{Binding SkewDeg, Mode=OneWay, StringFormat=0.#}" IsReadOnly="True" Width="50" />
                 <DataGridTextColumn Header="Rating" Binding="{Binding FireRating, Mode=OneWay}" IsReadOnly="True" Width="55" />
-                <DataGridTextColumn Header="Sleeve" Binding="{Binding SleeveSize, Mode=OneWay}" IsReadOnly="True" Width="75" FontWeight="Bold" />
+                <DataGridTextColumn x:Name="SleeveColumn" Header="Sleeve" Binding="{Binding SleeveSize, Mode=OneWay}" IsReadOnly="True" Width="75" FontWeight="Bold" />
                 <DataGridTextColumn Header="Clear." Binding="{Binding Clearance, Mode=OneWay}" IsReadOnly="True" Width="50" />
                 <DataGridTextColumn Header="Depth" Binding="{Binding Depth, Mode=OneWay}" IsReadOnly="True" Width="55" />
                 <DataGridTextColumn Header="Level" Binding="{Binding LevelName, Mode=OneWay}" IsReadOnly="True" Width="90" />

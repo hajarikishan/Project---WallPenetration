@@ -19,6 +19,28 @@ public class SleeveSizerTests
     }
 
     [Fact]
+    public void Fabrication_gauge_stays_within_rounding_tolerance()
+    {
+        // Fab 18x14 with 24 ga sheet metal is about 18.048 x 14.048 outside.
+        var rule = new ClearanceRule { RectClearanceIn = 1, RoundUpIn = 1 };
+        var size = SleeveSizer.Compute(false, 18.048, 14.048, 0, 1, rule, S);
+        Assert.Equal(21, size.WidthIn, 6);
+        Assert.Equal(17, size.HeightIn, 6);
+
+        var strict = SleeveSettings.CreateDefault();
+        strict.RoundingToleranceIn = 0;
+        var strictSize = SleeveSizer.Compute(false, 18.048, 14.048, 0, 1, rule, strict);
+        Assert.Equal(22, strictSize.WidthIn, 6);
+        Assert.Equal(18, strictSize.HeightIn, 6);
+    }
+
+    [Fact]
+    public void Default_categories_include_catch_all_other()
+    {
+        Assert.Contains(SleeveSettings.CreateDefault().WallCategories, c => c.Name == SleeveSettings.OtherCategory);
+    }
+
+    [Fact]
     public void Rect_rounds_up_to_increment()
     {
         var rule = new ClearanceRule { RectClearanceIn = 1, RoundUpIn = 2 };

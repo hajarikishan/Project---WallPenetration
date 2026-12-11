@@ -14,15 +14,23 @@ namespace WallSleeve.UI
         private readonly List<Penetration> _rows;
         private readonly UIDocument _uidoc;
 
-        public PreviewWindow(List<Penetration> rows, UIDocument uidoc, DetectionResult result)
+        public PreviewWindow(List<Penetration> rows, UIDocument uidoc, DetectionResult result, bool reportOnly = false)
         {
             InitializeComponent();
+            if (reportOnly)
+            {
+                Title = "Wall Clashes: " + rows.Count + " MEP / wall crossings (report only, nothing is placed)";
+                PlaceButton.Visibility = Visibility.Collapsed;
+                TickNewButton.Visibility = Visibility.Collapsed;
+                CloseButton.Content = "Close";
+                SleeveColumn.Header = "Sleeve needed";
+            }
             _rows = rows;
             _uidoc = uidoc;
             RowsGrid.ItemsSource = _rows;
 
             var counts = _rows.GroupBy(r => r.Status).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}");
-            SummaryText.Text = $"Checked {result.MepCount} MEP runs against {result.WallCount} walls and found {_rows.Count} rows. "
+            SummaryText.Text = $"Checked {result.MepCount} MEP runs against {result.WallCount} walls and found {_rows.Count} crossings. "
                                + string.Join(",  ", counts)
                                + (result.Messages.Count > 0 ? $"\n{result.Messages.Count} warning(s): " + string.Join(" | ", result.Messages.Take(3)) : "");
         }

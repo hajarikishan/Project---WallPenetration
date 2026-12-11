@@ -6,11 +6,18 @@ A Revit add-in for **Revit 2024, 2025, 2026 and 2027** that finds where ducts, p
 For example, an 18x14 duct with 1" insulation is 20x16, and with 1" clearance the sleeve is **21x17**.
 Clearance depends on the wall type (CMU, Concrete, Stud, Shaft...) and the wall's fire rating.
 
+## Find Clashes (report only)
+
+**MEP Tools > Sleeves > Find Clashes** runs the same detection but **places nothing** (read-only command).
+It defaults to the **active view** (for example a floor plan like THIRD FLOOR WIP) and to **perpendicular crossings only** (within 5° of square, editable).
+Ducts and pipes can be design elements or **MEP Fabrication** parts. Walls come from the host and/or linked models, filtered by the wall-type checkboxes (CMU, Concrete, Stud, Shaft, Brick, and **Other** for walls no keyword matches).
+The result grid lists each crossing with MEP size, insulation, wall type, wall ID, fire rating, angle, level and the sleeve size that would be needed. Double-click a row to zoom, or export to Excel.
+
 ## How it works for the user
 
 1. **MEP Tools > Sleeves > Wall Sleeves** on the ribbon opens the dialog.
 2. **Sources.** Tick which models give walls (host, Architecture link, Structure link) and which give MEP (host, Mechanical link, Plumbing link). Links are pre-ticked by name (ARCH/STR for walls, MECH/PLMB/MEP for MEP). Unloaded links are greyed out.
-3. **Elements.** Ducts, Pipes, Cable trays, Conduits, and a minimum size to skip small pipes.
+3. **Elements.** Ducts and Pipes (design and MEP Fabrication straights), Cable trays, Conduits, a perpendicular-only filter, and a minimum size to skip small pipes.
 4. **Scope.** Whole model, active view (including linked elements visible in the view), or one level.
 5. **Wall types.** Checkboxes for CMU, Concrete, Shaft, Stud, Brick. Each one matches wall type names and layer materials by keyword, and you can edit or add rows.
 6. **Sizing rules.** A clearance table by wall category and fire rating (see below).
@@ -102,7 +109,8 @@ tests/WallSleeve.Tests        xUnit tests for sizing and settings
 
 ## Known limits (v0.1)
 
-- Only straight runs are checked. Fittings, flex duct and elbows inside a wall are skipped.
+- Only straight runs are checked (design segments and fabrication straights). Fittings, flex duct and elbows inside a wall are skipped.
+- Fabrication: sizes come from the part's outside dimensions, and insulation from the part. Joint-in-wall flagging is not built yet.
 - Vertical risers through walls are ignored, because they run parallel to the wall.
 - Curved walls work for detection. Sleeves are placed on the curved face at the crossing point.
 - Voids in the sleeve family cannot cut **linked** walls. That's a Revit limitation.

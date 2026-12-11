@@ -17,6 +17,10 @@ namespace WallSleeve.Core
         public DetectionScope Scope;
         public View ActiveView;
         public double LevelZMin = double.MinValue, LevelZMax = double.MaxValue; // host coordinates, feet
+
+        /// <summary>Keep only crossings within this many degrees of square to the wall (plan angle).</summary>
+        public bool PerpendicularOnly;
+        public double PerpendicularToleranceDeg = 5;
     }
 
     public class DetectionResult
@@ -65,9 +69,17 @@ namespace WallSleeve.Core
             var meps = new List<MepInfo>();
             foreach (var src in req.Sources.Where(s => s.UseMep && s.IsLoaded))
             {
-                foreach (var m in CollectMep(src, req, result))
+                foreach (var e in CollectMep(src, req, result))
                 {
-                    var info = BuildMep(m, src);
+                    MepInfo info = null;
+                    try
+                    {
+                        info = e is FabricationPart fp ? BuildFab(fp, src) : e is MEPCurve m ? BuildMep(m, src) : null;
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Messages.Add($"Skipped element {e.Id.Value}: {ex.Message}");
+                    }
                     if (info == null) continue;
                     double maxIn = Math.Max(info.IsRound ? info.DiameterIn : Math.Max(info.WidthIn, info.HeightIn), 0);
                     if (maxIn < _settings.MinMepSizeIn) continue;
@@ -121,14 +133,14 @@ namespace WallSleeve.Core
 
         // ---------------- MEP ----------------
 
-        private IEnumerable<MEPCurve> CollectMep(SourceModel src, DetectionRequest req, DetectionResult result)
+        private IEnumerable<Element> CollectMep(SourceModel src, DetectionRequest req, DetectionResult result)
         {
             var cats = new List<BuiltInCategory>();
-            if (req.Ducts) cats.Add(BuiltInCategory.OST_DuctCurves);
-            if (req.Pipes) cats.Add(BuiltInCategory.OST_PipeCurves);
+            if (req.Ducts) { cats.Add(BuiltInCategory.OST_DuctCurves); cats.Add(BuiltInCategory.OST_FabricationDuctwork); }
+            if (req.Pipes) { cats.Add(BuiltInCategory.OST_PipeCurves); cats.Add(BuiltInCategory.OST_FabricationPipework); }
             if (req.CableTrays) cats.Add(BuiltInCategory.OST_CableTray);
             if (req.Conduits) cats.Add(BuiltInCategory.OST_Conduit);
-            if (cats.Count == 0) return Enumerable.Empty<MEPCurve>();
+            if (cats.Count == 0) return Enumerable.Empty<Element>();
 
             FilteredElementCollector col = null;
             if (req.Scope == DetectionScope.ActiveView && req.ActiveView != null)
@@ -148,7 +160,7 @@ namespace WallSleeve.Core
 
             return col.WherePasses(new ElementMulticategoryFilter(cats))
                       .WhereElementIsNotElementType()
-                      .OfType<MEPCurve>()
+                      .Where(e => e is MEPCurve || (e is FabricationPart fp && IsFabStraight(fp)))
                       .ToList();
         }
 
@@ -161,7 +173,7 @@ namespace WallSleeve.Core
             var bic = (BuiltInCategory)(int)m.Category.Id.Value;
             var info = new MepInfo { Element = m, Source = src, HostLine = hostLine };
 
-            Connector conn = FirstConnector(m);
+            Connector conn = FirstConnector(m.ConnectorManager);
             ConnectorProfileType shape = ConnectorProfileType.Invalid;
             try { if (conn != null) shape = conn.Shape; } catch { }
             try { if (conn != null) info.WidthAxisHost = src.Transform.OfVector(conn.CoordinateSystem.BasisX); } catch { }
@@ -228,11 +240,81 @@ namespace WallSleeve.Core
             return info;
         }
 
-        private static Connector FirstConnector(MEPCurve m)
+        // ---------------- MEP Fabrication parts ----------------
+
+        private static bool IsFabStraight(FabricationPart fp)
+        {
+            try { return fp.IsAStraight() && !fp.IsAHanger(); }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// Fabrication straight: centerline between its two end connectors, outside size from the _OUT
+        /// parameters (or _IN + 2 x material/double-wall thickness), insulation from the part itself.
+        /// </summary>
+        private static MepInfo BuildFab(FabricationPart fp, SourceModel src)
+        {
+            var ends = new List<Connector>();
+            foreach (Connector c in fp.ConnectorManager.Connectors)
+                if (c.ConnectorType == ConnectorType.End) ends.Add(c);
+            if (ends.Count < 2) return null;
+            XYZ a0 = ends[0].Origin, b0 = ends[1].Origin;
+            if (a0.DistanceTo(b0) < 1e-3) return null;
+            var hostLine = Line.CreateBound(src.Transform.OfPoint(a0), src.Transform.OfPoint(b0));
+
+            const double inPerFt = 12.0;
+            bool isPipe = fp.Category != null && fp.Category.Id.Value == (long)BuiltInCategory.OST_FabricationPipework;
+            ConnectorProfileType shape = ConnectorProfileType.Invalid;
+            try { shape = ends[0].Shape; } catch { }
+
+            var info = new MepInfo { Element = fp, Source = src, HostLine = hostLine, Kind = isPipe ? "Fab Pipe" : "Fab Duct" };
+            try { info.WidthAxisHost = src.Transform.OfVector(ends[0].CoordinateSystem.BasisX); } catch { }
+
+            double wall = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_MATERIAL_THICKNESS);
+            try { wall += fp.DoubleWallMaterialThickness; } catch { }
+
+            double dOut = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_DIAMETER_OUT);
+            double dIn = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_DIAMETER_IN);
+            info.IsRound = isPipe || shape == ConnectorProfileType.Round || (shape == ConnectorProfileType.Invalid && (dOut > 0 || dIn > 0));
+
+            if (info.IsRound)
+            {
+                double d = dOut > 0 ? dOut : (dIn > 0 ? dIn + 2 * wall : 0);
+                info.DiameterIn = d * inPerFt;
+            }
+            else
+            {
+                double wOut = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_WIDTH_OUT);
+                double hOut = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_DEPTH_OUT);
+                if (wOut <= 0) wOut = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_WIDTH_IN) + 2 * wall;
+                if (hOut <= 0) hOut = GeometryUtil.ParamDouble(fp, BuiltInParameter.FABRICATION_PART_DEPTH_IN) + 2 * wall;
+                info.WidthIn = wOut * inPerFt;
+                info.HeightIn = hOut * inPerFt;
+            }
+
+            try { if (fp.HasInsulation) info.InsulationIn = fp.InsulationThickness * inPerFt; } catch { }
+            try { info.SystemName = fp.ServiceName; } catch { }
+
+            string size = null;
+            try { size = fp.OverallSize; } catch { }
+            if (string.IsNullOrWhiteSpace(size))
+                size = info.IsRound ? "Ø" + SleeveSizer.Fmt(info.DiameterIn) : SleeveSizer.Fmt(info.WidthIn) + "x" + SleeveSizer.Fmt(info.HeightIn);
+            info.SizeText = size + (info.IsRound
+                ? " (OD " + SleeveSizer.Fmt(info.DiameterIn) + "\")"
+                : " (out " + SleeveSizer.Fmt(info.WidthIn) + "x" + SleeveSizer.Fmt(info.HeightIn) + ")");
+
+            double halfFt = (Math.Max(info.DiameterIn, Math.Max(info.WidthIn, info.HeightIn)) / 2 + info.InsulationIn) / inPerFt;
+            XYZ a = hostLine.GetEndPoint(0), b = hostLine.GetEndPoint(1);
+            info.Min = new XYZ(Math.Min(a.X, b.X) - halfFt, Math.Min(a.Y, b.Y) - halfFt, Math.Min(a.Z, b.Z) - halfFt);
+            info.Max = new XYZ(Math.Max(a.X, b.X) + halfFt, Math.Max(a.Y, b.Y) + halfFt, Math.Max(a.Z, b.Z) + halfFt);
+            return info;
+        }
+
+        private static Connector FirstConnector(ConnectorManager cm)
         {
             try
             {
-                foreach (Connector c in m.ConnectorManager.Connectors)
+                foreach (Connector c in cm.Connectors)
                     if (c.ConnectorType == ConnectorType.End) return c;
             }
             catch { }
@@ -270,7 +352,7 @@ namespace WallSleeve.Core
                     Curve seg = sci.GetCurveSegment(k);
                     if (seg.Length < 1e-3) continue;
 
-                    var row = BuildRow(mep, wall, solid, seg, index);
+                    var row = BuildRow(mep, wall, solid, seg, index, req);
                     index++;
                     if (row == null) continue;
 
@@ -282,7 +364,7 @@ namespace WallSleeve.Core
             }
         }
 
-        private Penetration BuildRow(MepInfo mep, WallInfo wall, Solid solid, Curve seg, int index)
+        private Penetration BuildRow(MepInfo mep, WallInfo wall, Solid solid, Curve seg, int index, DetectionRequest req)
         {
             XYZ a = seg.GetEndPoint(0), b = seg.GetEndPoint(1);
             Face face = FindVerticalFaceAt(solid, a, out XYZ normal);
@@ -321,6 +403,7 @@ namespace WallSleeve.Core
             double cosH = Math.Abs(dirH.Normalize().DotProduct(nH));
             double cosV = dirH.GetLength();
             row.SkewDeg = Math.Acos(Math.Min(1, cosH)) * 180 / Math.PI;
+            if (req.PerpendicularOnly && row.SkewDeg > req.PerpendicularToleranceDeg) return null;
 
             // Wall width axis: for a rectangular MEP turned on its side, swap width/height.
             double w = mep.WidthIn, h = mep.HeightIn;

@@ -78,7 +78,7 @@ namespace WallSleeve.Settings
     [DataContract]
     public class SleeveSettings
     {
-        [DataMember(Order = 1)] public int SchemaVersion { get; set; } = 1;
+        [DataMember(Order = 1)] public int SchemaVersion { get; set; } = 2;
 
         [DataMember(Order = 2)] public List<WallCategoryRule> WallCategories { get; set; }
         [DataMember(Order = 3)] public List<ClearanceRule> ClearanceRules { get; set; }
@@ -103,12 +103,25 @@ namespace WallSleeve.Settings
         [DataMember(Order = 24)] public double DuplicateToleranceIn { get; set; }
         [DataMember(Order = 25)] public bool CorrectForSkew { get; set; }
 
+        /// <summary>
+        /// A size less than this much over a rounding step rounds down (inches). Fabrication outside sizes include
+        /// the sheet-metal gauge (18x14 is about 18.05x14.05); 1/8" keeps them on the same sleeve as design duct.
+        /// </summary>
+        [DataMember(Order = 26)] public double RoundingToleranceIn { get; set; }
+
+        /// <summary>Clash report / detection: keep only crossings near square to the wall.</summary>
+        [DataMember(Order = 27)] public bool PerpendicularOnly { get; set; }
+        [DataMember(Order = 28)] public double PerpendicularToleranceDeg { get; set; }
+
         // Last-used dialog choices
         [DataMember(Order = 30)] public bool UseDucts { get; set; }
         [DataMember(Order = 31)] public bool UsePipes { get; set; }
         [DataMember(Order = 32)] public bool UseCableTrays { get; set; }
         [DataMember(Order = 33)] public bool UseConduits { get; set; }
         [DataMember(Order = 34)] public int ScopeIndex { get; set; }
+
+        /// <summary>Catch-all category for walls no keyword matches (curtain walls are always skipped).</summary>
+        public const string OtherCategory = "Other";
 
         public static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WallSleeve");
@@ -131,6 +144,9 @@ namespace WallSleeve.Settings
                 CorrectForSkew = true,
                 UseDucts = true,
                 UsePipes = true,
+                RoundingToleranceIn = 0.125,
+                PerpendicularOnly = true,
+                PerpendicularToleranceDeg = 5,
             };
             s.FillMissing();
             return s;
@@ -148,6 +164,7 @@ namespace WallSleeve.Settings
                     Cat("Shaft", new[] { "Shaft", "Shaftwall" }, new string[0]),
                     Cat("Stud", new[] { "Stud", "Gyp", "GWB", "Partition", "Mtl" }, new[] { "Gypsum", "Metal Stud", "Wood Stud" }),
                     Cat("Brick", new[] { "Brick" }, new[] { "Brick" }),
+                    Cat(OtherCategory, new string[0], new string[0]),
                 };
             }
             if (ClearanceRules == null || ClearanceRules.Count == 0)
@@ -182,6 +199,17 @@ namespace WallSleeve.Settings
                 UsePipes = true;
                 SchemaVersion = 1;
             }
+            if (SchemaVersion < 2)
+            {
+                // Fields added in schema 2.
+                RoundingToleranceIn = 0.125;
+                PerpendicularOnly = true;
+                PerpendicularToleranceDeg = 5;
+                if (!WallCategories.Exists(c => c != null && string.Equals(c.Name, OtherCategory, StringComparison.OrdinalIgnoreCase)))
+                    WallCategories.Add(Cat(OtherCategory, new string[0], new string[0]));
+                SchemaVersion = 2;
+            }
+            if (PerpendicularToleranceDeg <= 0) PerpendicularToleranceDeg = 5;
             if (MaxSkewDeg <= 0) MaxSkewDeg = 60;
             if (DuplicateToleranceIn <= 0) DuplicateToleranceIn = 2;
         }

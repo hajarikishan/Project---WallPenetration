@@ -14,7 +14,7 @@ namespace WallSleeve.Core
             var sb = new StringBuilder();
             sb.AppendLine(string.Join(",", new[]
             {
-                "Include", "Status", "MEP", "MEP Id", "System", "MEP Size", "Insulation", "Wall Category", "Wall Type",
+                "Include", "Status", "MEP", "MEP Id", "System", "MEP Size", "Insulation", "Wall Category", "Wall Type", "Wall Id",
                 "Fire Rating", "Sleeve Size", "Clearance", "Depth", "Level", "Skew (deg)", "Wall Source", "MEP Source",
                 "X (ft)", "Y (ft)", "Z (ft)", "Sleeve ID", "Note",
             }));
@@ -25,7 +25,7 @@ namespace WallSleeve.Core
                 sb.AppendLine(string.Join(",", new[]
                 {
                     r.Include ? "Yes" : "No", r.Status, r.MepKind, r.MepId, r.SystemName, r.MepSize, r.Insulation,
-                    r.WallCategory, r.WallType, r.FireRating, r.SleeveSize, r.Clearance, r.Depth, r.LevelName,
+                    r.WallCategory, r.WallType, r.WallId, r.FireRating, r.SleeveSize, r.Clearance, r.Depth, r.LevelName,
                     r.SkewDeg.ToString("0.#", CultureInfo.InvariantCulture), r.WallSource, r.MepSource,
                     p == null ? "" : p.X.ToString("0.###", CultureInfo.InvariantCulture),
                     p == null ? "" : p.Y.ToString("0.###", CultureInfo.InvariantCulture),

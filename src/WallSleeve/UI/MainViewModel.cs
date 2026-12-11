@@ -39,6 +39,16 @@ namespace WallSleeve.UI
         public string RoundFamilyName { get => Settings.RoundFamilyName; set => Settings.RoundFamilyName = value; }
         public string FamilyFolder { get => Settings.FamilyFolder; set => Settings.FamilyFolder = value; }
 
+        public bool PerpendicularOnly { get => Settings.PerpendicularOnly; set => Settings.PerpendicularOnly = value; }
+        public double PerpendicularToleranceDeg { get => Settings.PerpendicularToleranceDeg; set => Settings.PerpendicularToleranceDeg = value; }
+        public double RoundingToleranceIn { get => Settings.RoundingToleranceIn; set => Settings.RoundingToleranceIn = value; }
+
+        /// <summary>True for the clash report: nothing is placed, so the family settings are hidden.</summary>
+        public bool ReportOnly { get; set; }
+        public string RunButtonText => ReportOnly ? "Find clashes" : "Detect penetrations";
+        public string WindowTitle => ReportOnly ? "Wall Clashes: MEP vs walls (report only)" : "Wall Sleeves";
+        public System.Windows.Visibility PlacementVisibility => ReportOnly ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+
         public string SettingsPath => SleeveSettings.FilePath;
 
         public MainViewModel(SleeveSettings settings, IEnumerable<SourceModel> sources, List<LevelItem> levels)
@@ -80,6 +90,8 @@ namespace WallSleeve.UI
                 Conduits = Conduits,
                 Scope = (DetectionScope)ScopeIndex,
                 ActiveView = activeView,
+                PerpendicularOnly = PerpendicularOnly,
+                PerpendicularToleranceDeg = PerpendicularToleranceDeg,
             };
             foreach (var c in WallCategories.Where(c => c.Enabled && !string.IsNullOrWhiteSpace(c.Name)))
                 req.WallCategories.Add(c.Name);
