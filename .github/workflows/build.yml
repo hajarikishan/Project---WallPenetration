@@ -1,0 +1,33 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Unit tests
+        run: dotnet test tests/WallPenetration.Tests -c Release
+
+      - name: Build Revit 2024-2027
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Build the solution like Visual Studio does (Debug R24)
+        run: dotnet build WallPenetration.sln -c "Debug R24" -p:Platform=x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WallPenetration-addin
+          path: dist/
