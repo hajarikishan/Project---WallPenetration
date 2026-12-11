@@ -16,6 +16,9 @@ namespace WallSleeve.Commands
     [Regeneration(RegenerationOption.Manual)]
     public class WallSleeveCommand : IExternalCommand
     {
+        /// <summary>True for the clash report: detect and list, never place.</summary>
+        protected virtual bool ReportOnly => false;
+
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             UIApplication uiapp = data.Application;
@@ -34,7 +37,8 @@ namespace WallSleeve.Commands
                 SleeveSettings settings = SleeveSettings.Load();
 
                 // 1) Main dialog
-                var vm = new MainViewModel(settings, SourceCollector.GetSources(doc), GetLevels(doc));
+                var vm = new MainViewModel(settings, SourceCollector.GetSources(doc), GetLevels(doc)) { ReportOnly = ReportOnly };
+                if (ReportOnly) vm.ScopeIndex = (int)DetectionScope.ActiveView; // "clashes in this floor plan" 
                 var main = new MainWindow(vm);
                 new WindowInteropHelper(main).Owner = uiapp.MainWindowHandle;
                 if (main.ShowDialog() != true) return Result.Cancelled;
@@ -49,7 +53,7 @@ namespace WallSleeve.Commands
                 // 3) Compare with sleeves already in the model
                 var existing = ExistingSleeves.Collect(doc, settings);
                 existing.Classify(rows);
-                if (req.Scope == DetectionScope.WholeModel)
+                if (req.Scope == DetectionScope.WholeModel && !ReportOnly)
                 {
                     var mepKeys = req.Sources.Where(s => s.UseMep).Select(s => s.Key).ToList();
                     var wallKeys = req.Sources.Where(s => s.UseWalls).Select(s => s.Key).ToList();
@@ -58,8 +62,8 @@ namespace WallSleeve.Commands
 
                 if (rows.Count == 0)
                 {
-                    TaskDialog.Show("Wall Sleeves",
-                        $"No penetrations found.\n\nChecked {result.MepCount} MEP runs against {result.WallCount} walls.\n"
+                    TaskDialog.Show(vm.WindowTitle,
+                        $"No crossings found.\n\nChecked {result.MepCount} MEP runs against {result.WallCount} walls.\n"
                         + "If the wall count is 0, check the wall type keywords and the Walls checkboxes.");
                     return Result.Cancelled;
                 }
@@ -67,9 +71,11 @@ namespace WallSleeve.Commands
                 rows = rows.OrderBy(r => r.LevelName).ThenBy(r => r.StatusValue).ThenBy(r => r.SystemName).ToList();
 
                 // 4) Preview
-                var preview = new PreviewWindow(rows, uidoc, result);
+                var preview = new PreviewWindow(rows, uidoc, result, ReportOnly);
                 new WindowInteropHelper(preview).Owner = uiapp.MainWindowHandle;
-                if (preview.ShowDialog() != true) return Result.Cancelled;
+                bool place = preview.ShowDialog() == true;
+                if (ReportOnly) return Result.Succeeded; // report only: nothing is changed in the model
+                if (!place) return Result.Cancelled;
 
                 // 5) Place
                 PlaceResult placed = new SleevePlacer(doc, settings).Place(rows);
@@ -125,5 +131,16 @@ namespace WallSleeve.Commands
                 td.ExpandedContent = string.Join("\n", r.Errors.Take(50)) + (r.Errors.Count > 50 ? $"\n... and {r.Errors.Count - 50} more" : "");
             td.Show();
         }
+    }
+
+    /// <summary>
+    /// Clash report: finds where ducts and pipes (design or fabrication) cross walls in the host or linked models,
+    /// by default only in the active floor plan and only near-perpendicular crossings. Lists them; places nothing.
+    /// </summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    [Regeneration(RegenerationOption.Manual)]
+    public class ClashReportCommand : WallSleeveCommand
+    {
+        protected override bool ReportOnly => true;
     }
 }

@@ -17,6 +17,16 @@ namespace WallSleeve
             RibbonPanel panel = app.CreateRibbonPanel(TabName, "Sleeves");
             string path = Assembly.GetExecutingAssembly().Location;
 
+            var clashes = new PushButtonData("WallClashes", "Find\nClashes", path, typeof(Commands.ClashReportCommand).FullName)
+            {
+                ToolTip = "List where ducts and pipes (incl. fabrication) cross walls in linked or host models. Report only: nothing is placed.",
+                LongDescription = "Defaults to the active floor plan and to perpendicular crossings. Filter by wall type (CMU, Concrete, Stud...). "
+                                  + "Double-click a row to zoom to it; export the list to Excel.",
+                LargeImage = Icons.Sleeve(32),
+                Image = Icons.Sleeve(16),
+            };
+            panel.AddItem(clashes);
+
             var button = new PushButtonData("WallSleeves", "Wall\nSleeves", path, typeof(Commands.WallSleeveCommand).FullName)
             {
                 ToolTip = "Find where ducts, pipes, cable trays and conduits cross walls (host or linked) and place sized sleeves.",

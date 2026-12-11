@@ -43,9 +43,9 @@ namespace WallSleeve.Core
 
     public class MepInfo
     {
-        public MEPCurve Element;
+        public Element Element;      // MEPCurve or FabricationPart (straight)
         public SourceModel Source;
-        public string Kind;          // Duct, Pipe, Cable Tray, Conduit
+        public string Kind;          // Duct, Pipe, Cable Tray, Conduit, Fab Duct, Fab Pipe
         public bool IsRound;
         public double WidthIn, HeightIn, DiameterIn; // outside sizes
         public double InsulationIn;
@@ -80,9 +80,10 @@ namespace WallSleeve.Core
         public Reference FaceRef;        // reference in the wall's own document
         public SleeveSize Size;
         public double DepthIn;
-        public double SkewDeg;
+        public double SkewDeg { get; set; }
         public string LevelName { get; set; }
         public ElementId ExistingSleeveId;
+        public string WallId => WallInfo == null ? "" : WallInfo.Wall.Id.Value.ToString();
 
         private bool _include;
         public bool Include

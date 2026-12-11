@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:WallSleeve.UI"
-        Title="Wall Sleeves" Width="1050" Height="760" MinWidth="900" MinHeight="600"
+        Title="{Binding WindowTitle}" Width="1050" Height="760" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False">
     <Window.Resources>
         <Style TargetType="GroupBox">
@@ -22,7 +22,7 @@
                        Text="{Binding SettingsPath, StringFormat=Settings: {0}}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Save settings" Width="110" Margin="4,0" Click="OnSave" />
-                <Button Content="Detect penetrations" Width="150" Margin="4,0" IsDefault="True" Click="OnDetect" />
+                <Button Content="{Binding RunButtonText}" Width="150" Margin="4,0" IsDefault="True" Click="OnDetect" />
                 <Button Content="Cancel" Width="80" Margin="4,0,0,0" IsCancel="True" />
             </StackPanel>
         </DockPanel>
@@ -39,11 +39,16 @@
                 <GroupBox Header="2. Elements" DockPanel.Dock="Bottom">
                     <StackPanel>
                         <WrapPanel>
-                            <CheckBox Content="Ducts" IsChecked="{Binding Ducts}" />
-                            <CheckBox Content="Pipes" IsChecked="{Binding Pipes}" />
+                            <CheckBox Content="Ducts (incl. fabrication)" IsChecked="{Binding Ducts}" />
+                            <CheckBox Content="Pipes (incl. fabrication)" IsChecked="{Binding Pipes}" />
                             <CheckBox Content="Cable trays" IsChecked="{Binding CableTrays}" />
                             <CheckBox Content="Conduits" IsChecked="{Binding Conduits}" />
                         </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <CheckBox Content="Perpendicular crossings only, within" IsChecked="{Binding PerpendicularOnly}" Margin="0,2,6,2" />
+                            <TextBox Width="35" Text="{Binding PerpendicularToleranceDeg}" />
+                            <TextBlock Text="° of square" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <TextBlock Text="Skip MEP smaller than (in):" VerticalAlignment="Center" />
                             <TextBox Width="50" Margin="6,0" Text="{Binding MinMepSizeIn}" />
@@ -90,7 +95,7 @@
 
             <!-- RIGHT: wall types, rules, families -->
             <DockPanel Grid.Column="2">
-                <GroupBox Header="6. Sleeve families" DockPanel.Dock="Bottom">
+                <GroupBox Header="6. Sleeve families" DockPanel.Dock="Bottom" Visibility="{Binding PlacementVisibility}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -110,6 +115,8 @@
                             <CheckBox Content="Enlarge for skewed crossings" IsChecked="{Binding CorrectForSkew}" />
                             <TextBlock Text="Extra depth (in):" VerticalAlignment="Center" />
                             <TextBox Width="40" Margin="6,0" Text="{Binding ExtraDepthIn}" />
+                            <TextBlock Text="Rounding tolerance (in):" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <TextBox Width="45" Margin="6,0" Text="{Binding RoundingToleranceIn}" />
                         </WrapPanel>
                     </Grid>
                 </GroupBox>

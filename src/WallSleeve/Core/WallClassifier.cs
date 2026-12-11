@@ -45,6 +45,13 @@ namespace WallSleeve.Core
                     if (materials.Any(m => ContainsAny(m, r.MaterialKeywords))) { result = r.Name; break; }
             }
 
+            // 3) Catch-all, so a clash report never silently drops walls with unusual names.
+            if (result == null)
+            {
+                var other = _rules.FirstOrDefault(r => string.Equals(r.Name, SleeveSettings.OtherCategory, StringComparison.OrdinalIgnoreCase));
+                if (other != null) result = other.Name;
+            }
+
             _cache[cacheKey] = result;
             return result;
         }

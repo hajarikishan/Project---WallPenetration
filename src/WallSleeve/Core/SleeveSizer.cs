@@ -79,7 +79,7 @@ namespace WallSleeve.Core
                 return new SleeveSize
                 {
                     IsRound = true,
-                    DiameterIn = NextStandard(need, settings.StandardRoundSizesIn),
+                    DiameterIn = NextStandard(need, settings.StandardRoundSizesIn, settings.RoundingToleranceIn),
                     ClearanceIn = rule.RoundClearanceIn,
                     Rule = rule,
                 };
@@ -92,8 +92,8 @@ namespace WallSleeve.Core
             return new SleeveSize
             {
                 IsRound = false,
-                WidthIn = RoundUp(w + rule.RectClearanceIn, rule.RoundUpIn),
-                HeightIn = RoundUp(h + rule.RectClearanceIn, rule.RoundUpIn),
+                WidthIn = RoundUp(w + rule.RectClearanceIn, rule.RoundUpIn, settings.RoundingToleranceIn),
+                HeightIn = RoundUp(h + rule.RectClearanceIn, rule.RoundUpIn, settings.RoundingToleranceIn),
                 ClearanceIn = rule.RectClearanceIn,
                 Rule = rule,
             };
@@ -107,20 +107,23 @@ namespace WallSleeve.Core
             return c;
         }
 
-        public static double RoundUp(double value, double increment)
+        /// <param name="tolerance">A value at most this far above a step rounds down to that step.</param>
+        public static double RoundUp(double value, double increment, double tolerance = 0)
         {
             if (increment <= 0) return Math.Round(value, 3);
-            return Math.Ceiling(value / increment - 1e-6) * increment;
+            double tol = Math.Max(0, Math.Min(tolerance, increment / 2));
+            return Math.Ceiling((value - tol) / increment - 1e-6) * increment;
         }
 
-        public static double NextStandard(double value, IList<double> sizes)
+        public static double NextStandard(double value, IList<double> sizes, double tolerance = 0)
         {
+            double tol = Math.Max(0, tolerance);
             if (sizes != null)
             {
                 foreach (var s in sizes.OrderBy(x => x))
-                    if (s >= value - 1e-6) return s;
+                    if (s >= value - tol - 1e-6) return s;
             }
-            return RoundUp(value, 2.0);
+            return RoundUp(value, 2.0, tol);
         }
 
         /// <summary>Parses "1 HR", "2-Hour", "60 min", "1", "" into whole hours (0 = unrated).</summary>
